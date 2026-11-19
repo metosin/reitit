@@ -21,6 +21,7 @@ We use [Break Versioning][breakver]. The version numbers follow a `<major>.<mino
 * Code examples in the documentation are now tested with [test-doc-blocks](https://github.com/lread/test-doc-blocks) (`lein test-docs`), and outdated examples were fixed. [#779](https://github.com/metosin/reitit/pull/779)
 * Document how conflicting routes are matched and what it costs. See [route_conflicts.md](./doc/basics/route_conflicts.md#how-conflicting-routes-are-matched). [#787](https://github.com/metosin/reitit/issues/787)
 * **reitit-swagger**, **reitit-openapi**: the swagger and openapi handlers now throw a clear error with the route path and the bad value when `:swagger` or `:openapi` route data is not a map, instead of a `ClassCastException` or a generic "While building openapi docs" error. [#517](https://github.com/metosin/reitit/issues/517)
+* **reitit-swagger**: like reitit-openapi, other errors while building an endpoint's docs are wrapped in a "While building swagger docs" error with the route `:path` and `:method`.
 
 ## 0.11.0 (2026-09-18)
 
