@@ -154,7 +154,7 @@
     (println "server stopped"))
   (-> config
       io.pedestal.http/default-interceptors
-      (reitit.pedestal/replace-last-interceptor (reitit-http-router config))
+      (reitit.pedestal/replace-pedestal-router (reitit-http-router config))
       io.pedestal.http/dev-interceptors
       io.pedestal.http/create-server
       io.pedestal.http/start
