@@ -26,6 +26,32 @@
       (is (has-2-arity-error? {:error (fn [_ _ _])}))
       (is (has-2-arity-error? {:error (fn ([_]) ([_ _]))})))))
 
+(deftest replace-last-interceptor-test
+  (let [router (pedestal/routing-interceptor
+                (http/router ["/ok" (fn [_] {:status 200, :body "ok"})]))
+        pedestal-router {:name :io.pedestal.http.route/router}
+        interceptors (fn [service-map] (:io.pedestal.http/interceptors service-map))]
+    (testing "replaces Pedestal's router even when it isn't the last interceptor (#680)"
+      (is (= [{:name ::before} router {:name ::after}]
+             (interceptors
+              (pedestal/replace-last-interceptor
+               {:io.pedestal.http/interceptors [{:name ::before} pedestal-router {:name ::after}]}
+               router)))))
+    (testing "leaves no Pedestal router in the default interceptors, and keeps the others"
+      (let [defaults (-> {:io.pedestal.http/request-logger nil
+                          :io.pedestal.http/routes []}
+                         (io.pedestal.http/default-interceptors))
+            replaced (pedestal/replace-last-interceptor defaults router)]
+        (is (not-any? #(= :io.pedestal.http.route/router (:name %)) (interceptors replaced)))
+        (is (= 1 (count (filter #(identical? router %) (interceptors replaced)))))
+        (is (= (count (interceptors defaults)) (count (interceptors replaced))))))
+    (testing "replaces the last interceptor when there is no Pedestal router"
+      (is (= [{:name ::first} router]
+             (interceptors
+              (pedestal/replace-last-interceptor
+               {:io.pedestal.http/interceptors [{:name ::first} {:name ::last}]}
+               router)))))))
+
 (deftest pedestal-e2e-test
   (let [router (pedestal/routing-interceptor
                 (http/router
