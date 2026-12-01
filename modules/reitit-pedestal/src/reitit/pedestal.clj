@@ -76,3 +76,20 @@
   (-> service-map
       (update ::http/interceptors pop)
       (update ::http/interceptors conj interceptor)))
+
+(defn replace-pedestal-router
+  "Replaces Pedestal's router interceptor (`:io.pedestal.http.route/router`)
+  in the `service-map` with `interceptor`, keeping the interceptors around it,
+  like `path-params-decoder`, which Pedestal puts after its router. Without a
+  Pedestal router, adds `interceptor` to the end."
+  [service-map interceptor]
+  (update service-map ::http/interceptors
+          (fn [interceptors]
+            (let [interceptors (vec interceptors)
+                  router-index (first (keep-indexed
+                                       (fn [i {:keys [name]}]
+                                         (when (= :io.pedestal.http.route/router name) i))
+                                       interceptors))]
+              (if router-index
+                (assoc interceptors router-index interceptor)
+                (conj interceptors interceptor))))))

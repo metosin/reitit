@@ -57,7 +57,7 @@ A minimalistic example on how to to swap the default-router with a reitit router
      ::server/routes []}
     (server/default-interceptors)
     ;; swap the reitit router
-    (pedestal/replace-last-interceptor
+    (pedestal/replace-pedestal-router
       (pedestal/routing-interceptor
         (http/router routes)))
     (server/dev-interceptors)

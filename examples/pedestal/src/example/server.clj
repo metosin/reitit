@@ -53,7 +53,7 @@
        ::server/routes []}
       (server/default-interceptors)
       ;; use the reitit router
-      (pedestal/replace-last-interceptor router)
+      (pedestal/replace-pedestal-router router)
       (server/dev-interceptors)
       (server/create-server)
       (server/start))
