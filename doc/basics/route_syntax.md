@@ -63,6 +63,8 @@ Route with catch-all parameter:
 ["/public/{*path}" {:handler get-file}]
 ```
 
+A catch-all parameter must be the last part of the path. With the bracket syntax, a route like `/public/{*path}/info` throws `:reitit.trie/catch-all-not-terminal` when the router is created. With the colon syntax, `*` takes the rest of the path as the parameter name, so `/public/*path/info` is a catch-all parameter named `:path/info`.
+
 Nested routes:
 
 ```clj
