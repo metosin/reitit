@@ -36,7 +36,7 @@
                          "test/cljc"
                          "dev-resources"]
            :extra-deps {meta-merge/meta-merge {:mvn/version "1.0.0"}
-                        ring/ring-core {:mvn/version "1.15.5"}
+                        ring/ring-core {:mvn/version "1.15.6"}
                         metosin/spec-tools {:mvn/version "0.10.8"}
                         org.babashka/spec.alpha {:git/url "https://github.com/babashka/spec.alpha"
                                                  :git/sha "1a841c4cc1d4f6dab7505a98ed2d532dd9d56b78"}
