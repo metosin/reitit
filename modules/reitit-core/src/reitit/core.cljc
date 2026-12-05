@@ -97,7 +97,8 @@
                     (let [{required :path-params, :as route} (impl/parse p opts)
                           catch-all (impl/catch-all-params route)
                           f (fn [path-params opts]
-                              (let [params (impl/path-params path-params (assoc opts :catch-all catch-all))]
+                              (let [opts (if (seq catch-all) (assoc opts :catch-all catch-all) opts)
+                                    params (impl/path-params path-params opts)]
                                 (if-let [path (impl/path-for route params)]
                                   (->Match p data result (impl/url-decode-coll params) path)
                                   (->PartialMatch p data result (impl/url-decode-coll params) required))))]
@@ -190,7 +191,8 @@
                     (let [{required :path-params, :as route} (impl/parse p opts)
                           catch-all (impl/catch-all-params route)
                           f (fn [path-params opts]
-                              (let [params (impl/path-params path-params (assoc opts :catch-all catch-all))]
+                              (let [opts (if (seq catch-all) (assoc opts :catch-all catch-all) opts)
+                                    params (impl/path-params path-params opts)]
                                 (if-let [path (impl/path-for route params)]
                                   (->Match p data result (impl/url-decode-coll params) path)
                                   (->PartialMatch p data result (impl/url-decode-coll params) required))))]

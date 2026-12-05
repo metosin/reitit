@@ -93,7 +93,20 @@
             (is (= "foo bar/baz%2Fqux"
                    (-> router (r/match-by-path "/a/foo%20bar/baz%252Fqux") :path-params :rest)))
             (is (= "/b/foo%2Fbar" (:path (r/match-by-name router ::b {:param "foo/bar"})))
-                "non catch-all parameters are still encoded as a whole")))
+                "non catch-all parameters are still encoded as a whole")
+            (testing "a leading / in a non-root catch-all value is kept"
+              (is (= "/a//x" (:path (r/match-by-name router ::a {:rest "/x"}))))
+              (is (= "/x" (-> router (r/match-by-path "/a//x") :path-params :rest))))
+            (testing "other reserved characters are still encoded"
+              (is (= "/a/foo/bar%3Fa%3D1" (:path (r/match-by-name router ::a {:rest "foo/bar?a=1"}))))
+              (is (= "foo/bar?a=1" (-> router (r/match-by-path "/a/foo/bar%3Fa%3D1") :path-params :rest))))))
+
+        (testing "generated paths never start with //"
+          (let [router (r/router ["/{*path}" ::root] {:router r})]
+            (is (= "/evil.com/x" (:path (r/match-by-name router ::root {:path "/evil.com/x"}))))
+            (is (= "/evil.com" (:path (r/match-by-name router ::root {:path "//evil.com"})))))
+          (let [router (r/router ["/:a/x" ::x] {:router r})]
+            (is (= "/x" (:path (r/match-by-name router ::x {:a ""}))))))
 
         (testing "complex"
           (let [router (r/router

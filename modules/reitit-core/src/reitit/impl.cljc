@@ -198,7 +198,10 @@
                           (conj acc p)
                           (reduced nil))))
                     [] (:path-parts route))]
-      (apply str parts))
+      ;; collapse leading slashes so that the path can't be read as a
+      ;; scheme-relative URL (//host/...)
+      (let [path (apply str parts)]
+        (if (str/starts-with? path "//") (str/replace path #"^/+" "/") path)))
     (:path route)))
 
 (defn throw-on-missing-path-params [template required path-params]
@@ -242,8 +245,8 @@
     #?(:clj  (str/replace s #"[^A-Za-z0-9\!'\(\)\*_~.-]+" percent-encode)
        :cljs (js/encodeURIComponent s))))
 
-;; the path separators are safe, so that a catch-all parameter value can span
-;; multiple path segments
+;; like url-encode, but leaves / unencoded, so that a catch-all parameter
+;; value can span multiple path segments
 (defn url-encode-catch-all [s]
   (if s
     #?(:clj  (str/replace s #"[^A-Za-z0-9\!'\(\)\*_~./-]+" percent-encode)
