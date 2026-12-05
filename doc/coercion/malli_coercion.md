@@ -97,6 +97,35 @@ Using `create` with options to create the coercion instead of `coercion`:
    :options nil})
 ```
 
+## Default values
+
+`:json-schema/default` is metadata for the generated JSON Schema and OpenAPI
+document. It does not make a request parameter optional or populate a missing
+value during request coercion.
+
+Use Malli's `:default` property when the default should be applied while
+decoding the request:
+
+```clj
+[:map
+ [:x {:default 42} int?]
+ [:y int?]]
+```
+
+The Malli coercion passes these defaults to
+[`malli.transform/default-value-transformer`](https://github.com/metosin/malli#default-value-transformer)
+when `:default-values` is enabled. It is enabled by default; pass `false` to
+`reitit.coercion.malli/create` to disable it:
+
+```clj
+(reitit.coercion.malli/create
+  {:default-values false})
+```
+
+The transformer runs before validation, so a default can satisfy a required
+key omitted from the request. Use `:json-schema/default` as well when the API
+schema should advertise the same value to OpenAPI consumers.
+
 ## Configuring humanize error messages
 
 Malli humanized error messages can be configured using `:options :errors`:
