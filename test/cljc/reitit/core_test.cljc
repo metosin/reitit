@@ -83,6 +83,31 @@
             (is (= "!#$&'()*+,/:;=?@[]"
                    (decoded-param1 "/one-param-path/%21%23%24%26%27%28%29%2A%2B%2C%2F%3A%3B%3D%3F%40%5B%5D")))))
 
+        (testing "catch-all parameters keep their path separators"
+          (let [router (r/router [["/a/{*rest}" ::a]
+                                  ["/b/:param" ::b]] {:router r})]
+            (is (= "/a/foo/bar" (:path (r/match-by-name router ::a {:rest "foo/bar"}))))
+            (is (= {:rest "foo/bar"} (:path-params (r/match-by-name router ::a {:rest "foo/bar"}))))
+            (is (= "/a/foo%20bar/baz%252Fqux"
+                   (:path (r/match-by-name router ::a {:rest "foo bar/baz%2Fqux"}))))
+            (is (= "foo bar/baz%2Fqux"
+                   (-> router (r/match-by-path "/a/foo%20bar/baz%252Fqux") :path-params :rest)))
+            (is (= "/b/foo%2Fbar" (:path (r/match-by-name router ::b {:param "foo/bar"})))
+                "non catch-all parameters are still encoded as a whole")
+            (testing "a leading / in a non-root catch-all value is kept"
+              (is (= "/a//x" (:path (r/match-by-name router ::a {:rest "/x"}))))
+              (is (= "/x" (-> router (r/match-by-path "/a//x") :path-params :rest))))
+            (testing "other reserved characters are still encoded"
+              (is (= "/a/foo/bar%3Fa%3D1" (:path (r/match-by-name router ::a {:rest "foo/bar?a=1"}))))
+              (is (= "foo/bar?a=1" (-> router (r/match-by-path "/a/foo/bar%3Fa%3D1") :path-params :rest))))))
+
+        (testing "generated paths never start with //"
+          (let [router (r/router ["/{*path}" ::root] {:router r})]
+            (is (= "/evil.com/x" (:path (r/match-by-name router ::root {:path "/evil.com/x"}))))
+            (is (= "/evil.com" (:path (r/match-by-name router ::root {:path "//evil.com"})))))
+          (let [router (r/router ["/:a/x" ::x] {:router r})]
+            (is (= "/x" (:path (r/match-by-name router ::x {:a ""}))))))
+
         (testing "complex"
           (let [router (r/router
                         [["/:abba" ::abba]

@@ -1,5 +1,5 @@
 (ns reitit.impl-test
-  (:require [clojure.test :refer [are deftest is]]
+  (:require [clojure.test :refer [are deftest is testing]]
             [reitit.impl :as impl]))
 
 (deftest strip-nils-test
@@ -159,6 +159,26 @@
     " +" "%20%2B" #_"%20+"
     #_#_"1+2=3" "1+2=3"
     #_#_"1 + 2 = 3" "1%20+%202%20=%203"))
+
+(deftest url-encode-catch-all-test
+  (testing "like url-encode, but / is left unencoded"
+    (are [in out]
+      (= out (impl/url-encode-catch-all in))
+
+      nil nil
+      "" ""
+      "/" "/"
+      "//" "//"
+      "/home/foo" "/home/foo"
+      "foo/bar?a=1&b=2#x" "foo/bar%3Fa%3D1%26b%3D2%23x"
+      "a b/c+d" "a%20b/c%2Bd"
+      "%2F" "%252F"
+      "€/«küßî»" "%E2%82%AC/%C2%ABk%C3%BC%C3%9F%C3%AE%C2%BB"))
+  (testing "same as url-encode for every other character"
+    (doseq [c (map char (range 32 127))
+            :let [s (str c)]
+            :when (not= "/" s)]
+      (is (= (impl/url-encode s) (impl/url-encode-catch-all s)) s))))
 
 (deftest url-decode-test
   (are [in out]
