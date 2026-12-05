@@ -43,8 +43,8 @@
                          [metosin/malli "0.20.4"]
 
                          ;; https://clojureverse.org/t/depending-on-the-right-versions-of-jackson-libraries/5111
-                         [com.fasterxml.jackson.core/jackson-core "2.23.0"]
-                         [com.fasterxml.jackson.core/jackson-databind "2.23.0"]
+                         [com.fasterxml.jackson.core/jackson-core "2.22.3"]
+                         [com.fasterxml.jackson.core/jackson-databind "2.22.3"]
 
                          [meta-merge "1.0.0"]
                          [fipp "0.6.29" :exclusions [org.clojure/core.rrb-vector]]

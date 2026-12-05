@@ -29,8 +29,8 @@ We use [Break Versioning][breakver]. The version numbers follow a `<major>.<mino
 [metosin/ring-swagger-ui "5.36.0"] is available but we use "5.32.11"
 [metosin/jsonista "1.0.2"] is available but we use "1.0.1"
 [metosin/malli "0.20.4"] is available but we use "0.20.1"
-[com.fasterxml.jackson.core/jackson-core "2.23.0"] is available but we use "2.22.2"
-[com.fasterxml.jackson.core/jackson-databind "2.23.0"] is available but we use "2.22.2"
+[com.fasterxml.jackson.core/jackson-core "2.22.3"] is available but we use "2.22.2"
+[com.fasterxml.jackson.core/jackson-databind "2.22.3"] is available but we use "2.22.2"
 [ring/ring-core "1.15.6"] is available but we use "1.15.5"
 ```
 
