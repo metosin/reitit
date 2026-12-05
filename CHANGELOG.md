@@ -14,6 +14,7 @@ We use [Break Versioning][breakver]. The version numbers follow a `<major>.<mino
 
 ## UNRELEASED
 
+* **FIX**: **reitit-core**: a bracket catch-all parameter (`{*bar}`) that is not at the end of the path now throws `:reitit.trie/catch-all-not-terminal` when the router is created. Before, the router accepted it and ignored the rest of the route template, so `/foo/{*bar}/baz` matched any `/foo/...` path. Routers that have such routes now fail when they are created. This also covers a trailing slash (`/foo/{*bar}/`), a suffix (`/foo/{*bar}.json`) and child routes nested under a catch-all route (`["/foo/{*bar}" ["/baz" ...]]`). To fix, move the catch-all to the end of the path. See [route syntax](./doc/basics/route_syntax.md). [#568](https://github.com/metosin/reitit/issues/568) [#806](https://github.com/metosin/reitit/pull/806)
 * Schema compilation failures in coercion now report the route path, method and coercion route data (`:parameters`, `:request`, `:responses`), instead of only the coercion library's error. [#449](https://github.com/metosin/reitit/pull/449)
 * **reitit-core**, **reitit-ring**: run in [babashka](https://babashka.org), with `clojure-trie-compiler` as the default trie compiler.
 * **reitit-frontend**: `Html5History` no longer handles anchor clicks whose default action has already been prevented. [#803](https://github.com/metosin/reitit/pull/803)
