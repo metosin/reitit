@@ -5,6 +5,9 @@ on:
     types:
       - published # reacts to releases and prereleases, but not their drafts
 
+permissions:
+  contents: read
+
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
@@ -20,6 +23,12 @@ jobs:
       with:
         # 2.13.x tags on the GitHub mirror have a stale bin/lein (2.12.1-SNAPSHOT)
         lein: 2.12.0
+    # Install openapi-schema-validator for openapi-tests
+    # Uses node version from the ubuntu-latest
+    - name: Install dependencies
+      run: npm ci
+    - name: Run tests
+      run: ./scripts/test.sh clj12
     - name: Deploy to Clojars
       run: ./scripts/lein-modules do clean, deploy clojars
       env:
