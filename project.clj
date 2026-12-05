@@ -34,17 +34,17 @@
                          [metosin/reitit-frontend "0.11.0"]
                          [metosin/reitit-sieppari "0.11.0"]
                          [metosin/reitit-pedestal "0.11.0"]
-                         [metosin/ring-swagger-ui "5.32.11"]
+                         [metosin/ring-swagger-ui "5.36.0"]
                          [metosin/spec-tools "0.10.8"]
                          [metosin/schema-tools "0.14.1"]
                          [metosin/muuntaja "0.6.12"]
-                         [metosin/jsonista "1.0.1"]
+                         [metosin/jsonista "1.0.2"]
                          [metosin/sieppari "0.0.0-alpha13"]
-                         [metosin/malli "0.20.1"]
+                         [metosin/malli "0.20.4"]
 
                          ;; https://clojureverse.org/t/depending-on-the-right-versions-of-jackson-libraries/5111
-                         [com.fasterxml.jackson.core/jackson-core "2.22.2"]
-                         [com.fasterxml.jackson.core/jackson-databind "2.22.2"]
+                         [com.fasterxml.jackson.core/jackson-core "2.22.3"]
+                         [com.fasterxml.jackson.core/jackson-databind "2.22.3"]
 
                          [meta-merge "1.0.0"]
                          [fipp "0.6.29" :exclusions [org.clojure/core.rrb-vector]]
@@ -54,7 +54,7 @@
                          [lambdaisland/deep-diff "0.0-47"]
                          [com.bhauman/spell-spec "0.1.2"]
                          [mvxcvi/arrangement "2.1.0"]
-                         [ring/ring-core "1.15.5"]
+                         [ring/ring-core "1.15.6"]
 
                          [io.pedestal/pedestal.service "0.6.4" :upgrade false]]
 
@@ -90,8 +90,8 @@
 
                    :java-source-paths ["modules/reitit-core/java-src"]
 
-                   :dependencies [[org.clojure/clojure "1.12.5"]
-                                  [thheller/shadow-cljs "3.5.0"]
+                   :dependencies [[org.clojure/clojure "1.12.8"]
+                                  [thheller/shadow-cljs "3.5.15"]
                                   [org.clojure/clojurescript "1.12.145"]
 
                                   ;; modules dependencies
@@ -99,8 +99,8 @@
                                   [metosin/spec-tools "0.10.8"]
                                   [metosin/muuntaja "0.6.12"]
                                   [metosin/sieppari "0.0.0-alpha13"]
-                                  [metosin/jsonista "1.0.1"]
-                                  [metosin/malli "0.20.1"]
+                                  [metosin/jsonista "1.0.2"]
+                                  [metosin/malli "0.20.4"]
                                   [lambdaisland/deep-diff "0.0-47"]
                                   [meta-merge "1.0.0"]
                                   [com.bhauman/spell-spec "0.1.2"]
@@ -109,10 +109,10 @@
 
                                   [orchestra "2021.01.01-1"]
 
-                                  [ring "1.15.5"]
+                                  [ring "1.15.6"]
                                   [ikitommi/immutant-web "3.0.0-alpha1" :exclusions [ch.qos.logback/logback-classic]]
                                   [metosin/ring-http-response "0.9.5"]
-                                  [metosin/ring-swagger-ui "5.32.11"]
+                                  [metosin/ring-swagger-ui "5.36.0"]
                                   [org.clojure/tools.analyzer "1.2.2"]
 
                                   [criterium "0.4.6"]
