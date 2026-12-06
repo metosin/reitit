@@ -882,8 +882,8 @@
                     (ring/router
                      ["/:id" (fn [request]
                                {:status 200
-                                :body (-> request :path-params :id)})])
-                    {::trie/trie-compiler compiler})]
+                                :body (-> request :path-params :id)})]
+                     {::trie/trie-compiler (compiler)}))]
            (dotimes [_ 10]
              (future
               (dotimes [n 100000]
