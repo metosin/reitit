@@ -243,13 +243,21 @@
           (testing "route doesn't match"
             (is (= 405 (:status (app {:request-method :post, :uri "/ping"}))))))))))
 
+(defrecord RecordHandler [response]
+  #?(:clj clojure.lang.IFn :cljs IFn)
+  (#?(:clj invoke :cljs -invoke) [_ _] response))
+
 (deftest ring-handler-arguments-test
   (let [router (ring/router ["/ping" (constantly {:status 200})])]
 
     (testing "default-handler can be nil or a function"
       (is (ring/ring-handler router nil))
       (is (ring/ring-handler router (ring/create-default-handler)))
-      (is (ring/ring-handler router (constantly {:status 404}) {})))
+      (is (ring/ring-handler router (constantly {:status 404}) {}))
+      (is (ring/ring-handler router #'handler))
+      (is (= {:status 404}
+             ((ring/ring-handler router (->RecordHandler {:status 404}))
+              {:request-method :get, :uri "/not-found"}))))
 
     (testing "options map as the default-handler throws"
       (is (thrown-with-msg?
