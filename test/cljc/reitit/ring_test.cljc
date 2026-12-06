@@ -243,6 +243,46 @@
           (testing "route doesn't match"
             (is (= 405 (:status (app {:request-method :post, :uri "/ping"}))))))))))
 
+(deftest ring-handler-arguments-test
+  (let [router (ring/router ["/ping" (constantly {:status 200})])]
+
+    (testing "default-handler can be nil or a function"
+      (is (ring/ring-handler router nil))
+      (is (ring/ring-handler router (ring/create-default-handler)))
+      (is (ring/ring-handler router (constantly {:status 404}) {})))
+
+    (testing "options map as the default-handler throws"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"default-handler should be a function or nil"
+           (ring/ring-handler router {:middleware [[mw :top]]}))))
+
+    (testing "non-function default-handler throws"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"default-handler should be a function or nil"
+           (ring/ring-handler router "not a handler"))))
+
+    (testing "router should be a router"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"ring-handler expects a router created with reitit.ring/router"
+           (ring/ring-handler ["/ping" (constantly {:status 200})]))))
+
+    (testing "reitit.core/router throws"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"ring-handler expects a router created with reitit.ring/router"
+           (ring/ring-handler (r/router ["/ping" {:get (constantly {:status 200})}]))))
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"ring-handler expects a router created with reitit.ring/router"
+           (ring/ring-handler (r/router ["/ping" (constantly {:status 200})])))))
+
+    (testing "empty routers are ok"
+      (is (ring/ring-handler (ring/router [])))
+      (is (ring/ring-handler (r/router []))))))
+
 (deftest default-options-handler-test
   (testing "Assertion fails when using deprecated options-handler"
     (is (thrown? ExceptionInfo (ring/router [] {::ring/default-options-handler (fn [_])})))))

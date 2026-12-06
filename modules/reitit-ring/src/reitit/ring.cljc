@@ -364,9 +364,26 @@
     (fn enrich-request [request _]
       request)))
 
+(defn- assert-ring-handler-arguments [router default-handler]
+  (when-not (r/router? router)
+    (throw (ex-info (str "ring-handler expects a router created with reitit.ring/router, got: " (pr-str router))
+                    {:type ::invalid-router})))
+  (when-let [[path] (some (fn [[_ _ result :as route]] (when-not (map? result) route))
+                          (r/compiled-routes router))]
+    (throw (ex-info (str "ring-handler expects a router created with reitit.ring/router."
+                         " The route " (pr-str path) " doesn't have request method endpoints,"
+                         " was the router created with reitit.core/router?")
+                    {:type ::invalid-router, :path path})))
+  (when (and (some? default-handler)
+             (or (map? default-handler) (not (ifn? default-handler))))
+    (throw (ex-info (str "ring-handler default-handler should be a function or nil, got: " (pr-str default-handler)
+                         (when (map? default-handler)
+                           ". Options are the third argument: (ring-handler router default-handler options)"))
+                    {:type ::invalid-default-handler, :default-handler default-handler}))))
+
 (defn ring-handler
-  "Creates a ring-handler out of a router, optional default ring-handler
-  and options map, with the following keys:
+  "Creates a ring-handler out of a router created with [[router]], optional
+  default ring-handler (a function or nil) and options map, with the following keys:
 
   | key               | description |
   | ------------------|-------------|
@@ -379,6 +396,7 @@
    (ring-handler router default-handler nil))
   ([router default-handler {:keys [middleware inject-match? inject-router?]
                             :or {inject-match? true, inject-router? true}}]
+   (assert-ring-handler-arguments router default-handler)
    (let [default-handler (or default-handler (fn ([_]) ([_ respond _] (respond nil))))
          wrap (if middleware #(middleware/chain middleware % nil (r/options router)) identity)
          enrich-request (create-enrich-request inject-match? inject-router?)
