@@ -75,6 +75,11 @@
                       " Use :reitit.http/default-options-endpoint instead.")))
      (r/router data opts))))
 
+(defn- assert-router
+  "Endpoints created by [[compile-result]] always have `:interceptors`."
+  [router fn-name]
+  (ring/-assert-router router fn-name "reitit.http/router" #(contains? % :interceptors)))
+
 (defn routing-interceptor
   "Creates a Pedestal-style routing interceptor that enqueues the interceptors into context.
   Takes http-router, default ring-handler and and options map, with the following keys:
@@ -87,6 +92,7 @@
   | `:inject-router?` | Boolean to inject `router` into request under `:reitit.core/router` key (default true)"
   [router default-handler {:keys [interceptors executor inject-match? inject-router?]
                            :or {inject-match? true, inject-router? true}}]
+  (assert-router router "routing-interceptor")
   (let [default-handler (or default-handler (fn ([_])))
         default-interceptors (->> interceptors
                                   (map #(interceptor/into-interceptor % nil (r/options router))))
@@ -126,6 +132,8 @@
    (ring-handler router nil opts))
   ([router default-handler {:keys [executor interceptors inject-match? inject-router?]
                             :or {inject-match? true, inject-router? true}}]
+   ;; the router is re-created below with its own options, check both
+   (ring/-assert-router router "ring-handler" "reitit.http/router" any?)
    (let [default-handler (or default-handler (fn ([_]) ([_ respond _] (respond nil))))
          default-queue (->> [default-handler]
                             (concat interceptors)
@@ -136,7 +144,8 @@
                          (dissoc :data :path) ; data and path already take effect in routes
                          (cond-> (seq interceptors)
                            (update-in [:data :interceptors] (partial into (vec interceptors)))))
-         router (reitit.http/router (r/routes router) router-opts) ;; will re-compile the interceptors
+         router (doto (reitit.http/router (r/routes router) router-opts) ;; will re-compile the interceptors
+                  (assert-router "ring-handler"))
          enrich-request (ring/create-enrich-request inject-match? inject-router?)
          enrich-default-request (ring/create-enrich-default-request inject-router?)]
      (with-meta

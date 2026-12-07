@@ -287,6 +287,12 @@
            #"ring-handler expects a router created with reitit.ring/router"
            (ring/ring-handler (r/router ["/ping" (constantly {:status 200})])))))
 
+    (testing "errors have a type"
+      (are [type f] (= type (try (f) nil (catch ExceptionInfo e (-> e ex-data :type))))
+        ::ring/invalid-default-handler #(ring/ring-handler router {})
+        ::ring/invalid-router #(ring/ring-handler nil)
+        ::ring/invalid-router #(ring/ring-handler (r/router ["/ping" (constantly {:status 200})]))))
+
     (testing "empty routers are ok"
       (is (ring/ring-handler (ring/router [])))
       (is (ring/ring-handler (r/router []))))))

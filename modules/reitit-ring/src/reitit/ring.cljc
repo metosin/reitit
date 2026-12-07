@@ -364,23 +364,42 @@
     (fn enrich-request [request _]
       request)))
 
-(defn- assert-ring-handler-arguments [router default-handler]
+(defmethod ex/format-exception ::invalid-router [_ _ {:keys [fn-name expected value path]}]
+  (if path
+    (str fn-name " expects a router created with " expected ". The route " (pr-str path)
+         " doesn't have the request method endpoints that " expected " creates."
+         " Was the router created with another function, e.g. reitit.core/router?")
+    (str fn-name " expects a router created with " expected ", got: " (pr-str value))))
+
+(defmethod ex/format-exception ::invalid-default-handler [_ _ {:keys [value]}]
+  (str "ring-handler default-handler should be a function or nil, got: " (pr-str value)
+       (when (map? value)
+         ". Options are the third argument: (ring-handler router default-handler options)")))
+
+(defn- fail! [type data]
+  (try
+    (ex/fail! type data)
+    (catch #?(:clj Exception, :cljs js/Error) e
+      (throw (ex/exception e)))))
+
+(defn ^:no-doc -assert-router
+  "Throws `::invalid-router` if `router` is not a router, or if a compiled route
+  result is not a map of request method => endpoint, where each endpoint satisfies
+  `endpoint?`. `fn-name` and `expected` are names used in the error message."
+  [router fn-name expected endpoint?]
   (when-not (r/router? router)
-    (throw (ex-info (str "ring-handler expects a router created with reitit.ring/router, got: " (pr-str router))
-                    {:type ::invalid-router})))
-  (when-let [[path] (some (fn [[_ _ result :as route]] (when-not (map? result) route))
-                          (r/compiled-routes router))]
-    (throw (ex-info (str "ring-handler expects a router created with reitit.ring/router."
-                         " The route " (pr-str path) " doesn't have request method endpoints,"
-                         " was the router created with reitit.core/router?")
-                    {:type ::invalid-router, :path path})))
+    (fail! ::invalid-router {:fn-name fn-name, :expected expected, :value router}))
+  (when-let [path (some (fn [[path _ result]]
+                          (when-not (and (map? result) (every? endpoint? (keep val result)))
+                            path))
+                        (r/compiled-routes router))]
+    (fail! ::invalid-router {:fn-name fn-name, :expected expected, :path path})))
+
+(defn- assert-default-handler [default-handler]
   (when (and (some? default-handler)
              (or (and (map? default-handler) (not (record? default-handler)))
                  (not (ifn? default-handler))))
-    (throw (ex-info (str "ring-handler default-handler should be a function or nil, got: " (pr-str default-handler)
-                         (when (map? default-handler)
-                           ". Options are the third argument: (ring-handler router default-handler options)"))
-                    {:type ::invalid-default-handler, :default-handler default-handler}))))
+    (fail! ::invalid-default-handler {:value default-handler})))
 
 (defn ring-handler
   "Creates a ring-handler out of a router created with [[router]], optional
@@ -397,7 +416,8 @@
    (ring-handler router default-handler nil))
   ([router default-handler {:keys [middleware inject-match? inject-router?]
                             :or {inject-match? true, inject-router? true}}]
-   (assert-ring-handler-arguments router default-handler)
+   (-assert-router router "ring-handler" "reitit.ring/router" any?)
+   (assert-default-handler default-handler)
    (let [default-handler (or default-handler (fn ([_]) ([_ respond _] (respond nil))))
          wrap (if middleware #(middleware/chain middleware % nil (r/options router)) identity)
          enrich-request (create-enrich-request inject-match? inject-router?)
