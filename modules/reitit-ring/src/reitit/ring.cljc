@@ -368,7 +368,7 @@
   (if path
     (str fn-name " expects a router created with " expected ". The route " (pr-str path)
          " doesn't have the request method endpoints that " expected " creates."
-         " Was the router created with another function, e.g. reitit.core/router?")
+         " Was the router created with another function?")
     (str fn-name " expects a router created with " expected ", got: " (pr-str value))))
 
 (defmethod ex/format-exception ::invalid-default-handler [_ _ {:keys [value]}]

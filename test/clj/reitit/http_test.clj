@@ -228,11 +228,17 @@
 
     (testing "routing-interceptor with other routers throws"
       (doseq [router [(r/router ["/ping" {:get h}])
+                      (r/router ["/ping" {:handler h}])
                       (ring/router ["/ping" {:get h}])]]
         (is (thrown-with-msg?
              ExceptionInfo
              #"routing-interceptor expects a router created with reitit.http/router. The route \"/ping\""
-             (http/routing-interceptor router nil opts)))))))
+             (http/routing-interceptor router nil opts)))
+        (is (= ::ring/invalid-router (invalid-router #(http/routing-interceptor router nil opts)))))
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"routing-interceptor expects a router created with reitit.http/router, got: "
+           (http/routing-interceptor ["/ping" {:get h}] nil opts))))))
 
 (deftest default-options-handler-test
   (let [response {:status 200, :body "ok"}]
