@@ -16,6 +16,7 @@ The differences:
 * `:interceptors` key used in route data instead of `:middleware`
 * `reitit.http/http-router` requires an extra option `:executor` of type `reitit.interceptor/Executor` to execute the interceptor chain
    * optionally, a routing interceptor can be used - it enqueues the matched interceptors into the context. See `reitit.http/routing-interceptor` for details.
+* `reitit.http/ring-handler` and `reitit.http/routing-interceptor` throw if the router isn't created with `reitit.http/router` (e.g. a `reitit.ring/router` or a `reitit.core/router`)
 
 ## Simple example
 

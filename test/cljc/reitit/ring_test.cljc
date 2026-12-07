@@ -243,6 +243,67 @@
           (testing "route doesn't match"
             (is (= 405 (:status (app {:request-method :post, :uri "/ping"}))))))))))
 
+(defrecord RecordHandler [response]
+  #?(:clj clojure.lang.IFn :cljs IFn)
+  (#?(:clj invoke :cljs -invoke) [_ _] response))
+
+(deftest ring-handler-arguments-test
+  (let [router (ring/router ["/ping" (constantly {:status 200})])]
+
+    (testing "default-handler can be nil or a function"
+      (is (ring/ring-handler router nil))
+      (is (ring/ring-handler router (ring/create-default-handler)))
+      (is (ring/ring-handler router (constantly {:status 404}) {}))
+      (is (ring/ring-handler router #'handler))
+      (is (= {:status 404}
+             ((ring/ring-handler router (->RecordHandler {:status 404}))
+              {:request-method :get, :uri "/not-found"}))))
+
+    (testing "options map as the default-handler throws"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"default-handler should be a function or nil"
+           (ring/ring-handler router {:middleware [[mw :top]]}))))
+
+    (testing "non-function default-handler throws"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"default-handler should be a function or nil"
+           (ring/ring-handler router "not a handler"))))
+
+    (testing "router should be a router"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"ring-handler expects a router created with reitit.ring/router"
+           (ring/ring-handler ["/ping" (constantly {:status 200})]))))
+
+    (testing "reitit.core/router throws"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"ring-handler expects a router created with reitit.ring/router"
+           (ring/ring-handler (r/router ["/ping" {:get (constantly {:status 200})}]))))
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"ring-handler expects a router created with reitit.ring/router"
+           (ring/ring-handler (r/router ["/ping" (constantly {:status 200})])))))
+
+    (testing "reitit.http/router throws"
+      (is (thrown-with-msg?
+           ExceptionInfo
+           #"ring-handler expects a router created with reitit.ring/router. The route \"/ping\""
+           (ring/ring-handler (r/router ["/ping" {:get (constantly {:status 200})}]
+                                        {:compile (fn [_ _] {:get {:interceptors []}})})))))
+
+    (testing "errors have a type"
+      (are [type f] (= type (try (f) nil (catch ExceptionInfo e (-> e ex-data :type))))
+        ::ring/invalid-default-handler #(ring/ring-handler router {})
+        ::ring/invalid-router #(ring/ring-handler nil)
+        ::ring/invalid-router #(ring/ring-handler (r/router ["/ping" (constantly {:status 200})]))))
+
+    (testing "empty routers are ok"
+      (is (ring/ring-handler (ring/router [])))
+      (is (ring/ring-handler (r/router []))))))
+
 (deftest default-options-handler-test
   (testing "Assertion fails when using deprecated options-handler"
     (is (thrown? ExceptionInfo (ring/router [] {::ring/default-options-handler (fn [_])})))))
@@ -882,8 +943,8 @@
                     (ring/router
                      ["/:id" (fn [request]
                                {:status 200
-                                :body (-> request :path-params :id)})])
-                    {::trie/trie-compiler compiler})]
+                                :body (-> request :path-params :id)})]
+                     {::trie/trie-compiler (compiler)}))]
            (dotimes [_ 10]
              (future
               (dotimes [n 100000]
