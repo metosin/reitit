@@ -416,7 +416,8 @@
    (ring-handler router default-handler nil))
   ([router default-handler {:keys [middleware inject-match? inject-router?]
                             :or {inject-match? true, inject-router? true}}]
-   (-assert-router router "ring-handler" "reitit.ring/router" any?)
+   ;; endpoints created by compile-result always have :middleware
+   (-assert-router router "ring-handler" "reitit.ring/router" #(contains? % :middleware))
    (assert-default-handler default-handler)
    (let [default-handler (or default-handler (fn ([_]) ([_ respond _] (respond nil))))
          wrap (if middleware #(middleware/chain middleware % nil (r/options router)) identity)

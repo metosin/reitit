@@ -57,7 +57,7 @@ Given a router from `reitit.ring/router`, optional default-handler & options, `r
 | `:inject-match?`  | Boolean to inject `match` into request under `:reitit.core/match` key (default true)
 | `:inject-router?` | Boolean to inject `router` into request under `:reitit.core/router` key (default true)
 
-`ring-handler` throws if the router isn't created with `reitit.ring/router` (e.g. a `reitit.core/router`) or if the default-handler isn't a function or `nil` (e.g. the options map given as the second argument).
+`ring-handler` throws if the router isn't created with `reitit.ring/router` (e.g. a `reitit.core/router` or a `reitit.http/router`) or if the default-handler isn't a function or `nil` (e.g. the options map given as the second argument).
 
 Simple Ring app:
 

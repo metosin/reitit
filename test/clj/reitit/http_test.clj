@@ -226,6 +226,9 @@
            #"ring-handler expects a router created with reitit.http/router, got: "
            (http/ring-handler ["/ping" {:get h}] opts))))
 
+    (testing "reitit.ring/ring-handler with http router throws"
+      (is (= ::ring/invalid-router (invalid-router #(ring/ring-handler (http/router ["/ping" {:get h}]))))))
+
     (testing "routing-interceptor with other routers throws"
       (doseq [router [(r/router ["/ping" {:get h}])
                       (r/router ["/ping" {:handler h}])
