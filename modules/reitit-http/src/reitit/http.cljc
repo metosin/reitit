@@ -139,7 +139,7 @@
          router (reitit.http/router (r/routes router) router-opts) ;; will re-compile the interceptors
          enrich-request (ring/create-enrich-request inject-match? inject-router?)
          enrich-default-request (ring/create-enrich-default-request inject-router?)]
-     (with-meta
+     (ring/with-router-meta
       (fn
         ([request]
          (if-let [match (r/match-by-path router (:uri request))]
@@ -168,7 +168,7 @@
                  (default request)))
              (default (enrich-default-request request router))))
          nil))
-      {::r/router router}))))
+      router))))
 
 (defn get-router [handler]
   (-> handler meta ::r/router))

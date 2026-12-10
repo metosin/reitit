@@ -157,6 +157,21 @@
         (doseq [name (r/route-names router)]
           (is (= name (-> (r/match-by-name router name) :data :name))))))))
 
+(deftest ring-handler-born-with-meta-test
+  ;; before Clojure 1.13 (CLJ-3002), with-meta on a fn returns a RestFn
+  ;; wrapper that invokes it through applyTo on every request
+  (let [router (ring/router ["/ping" {:get handler}])]
+    (doseq [[desc app body] [["without middleware" (ring/ring-handler router) [:ok]]
+                             ["with middleware" (ring/ring-handler router nil {:middleware [[mw :top]]}) [:top :ok]]]]
+      (testing desc
+        (is (= router (ring/get-router app)))
+        #?(:bb nil, :clj (is (not (instance? clojure.lang.RestFn app))))
+        (is (= {:status 200, :body body}
+               (app {:uri "/ping" :request-method :get})))
+        (let [result (atom nil)]
+          (app {:uri "/ping" :request-method :get} (partial reset! result) ::not-called)
+          (is (= {:status 200, :body body} @result)))))))
+
 (defn wrap-enforce-roles [handler]
   (fn [{::keys [roles] :as request}]
     (let [required (some-> request (ring/get-match) :data ::roles)]
