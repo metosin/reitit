@@ -123,7 +123,10 @@
     (is (= ["/ping"] (map first (r/routes (http/get-router app)))))
     (is (not (instance? clojure.lang.RestFn app)))
     (is (= {:status 200, :body [:ok]}
-           (app {:uri "/ping" :request-method :get})))))
+           (app {:uri "/ping" :request-method :get})))
+    (let [respond (promise), raise (promise)]
+      (app {:uri "/ping" :request-method :get} respond raise)
+      (is (= {:status 200, :body [:ok]} (deref respond 1000 ::timeout))))))
 
 (deftest enforcing-data-rules-at-runtime-test
   (let [handler (constantly {:status 200, :body "ok"})
