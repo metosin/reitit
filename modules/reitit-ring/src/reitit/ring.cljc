@@ -369,14 +369,14 @@
   On Clojure, wraps it in a fn that is born with the metadata: `with-meta` on
   an existing fn invokes it through `RestFn`/`applyTo` on every call before
   Clojure 1.13 ([CLJ-3002](https://clojure.atlassian.net/browse/CLJ-3002)).
-  Babashka gets a `RestFn` either way, so it uses `with-meta` like ClojureScript."
+  Babashka gets a `RestFn` either way, so it uses `with-meta` like other platforms."
   [handler router]
-  #?(:bb   (with-meta handler {::r/router router})
-     :clj  ^{::r/router router}
-           (fn
-             ([request] (handler request))
-             ([request respond raise] (handler request respond raise)))
-     :cljs (with-meta handler {::r/router router})))
+  #?(:bb      (with-meta handler {::r/router router})
+     :clj     ^{::r/router router}
+              (fn
+                ([request] (handler request))
+                ([request respond raise] (handler request respond raise)))
+     :default (with-meta handler {::r/router router})))
 
 (defn ring-handler
   "Creates a ring-handler out of a router, optional default ring-handler
