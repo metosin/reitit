@@ -1,7 +1,8 @@
 (ns reitit.pedestal-test
   (:require [clojure.test :refer [deftest is testing]]
-            [io.pedestal.http]
-            [io.pedestal.test]
+            [io.pedestal.connector :as conn]
+            [io.pedestal.connector.jdk-httpserver :as jdk-httpserver]
+            [io.pedestal.connector.test :as connector.test]
             [reitit.http :as http]
             [reitit.http.interceptors.exception :as exception]
             [reitit.pedestal :as pedestal]))
@@ -29,38 +30,48 @@
 (deftest replace-pedestal-router-test
   (let [router (pedestal/routing-interceptor
                 (http/router ["/ok" (fn [_] {:status 200, :body "ok"})]))
-        pedestal-router {:name :io.pedestal.http.route/router}
-        interceptors (fn [service-map] (:io.pedestal.http/interceptors service-map))]
-    (testing "replaces Pedestal's router even when it isn't the last interceptor (#680)"
-      (is (= [{:name ::before} router {:name ::after}]
-             (interceptors
-              (pedestal/replace-pedestal-router
-               {:io.pedestal.http/interceptors [{:name ::before} pedestal-router {:name ::after}]}
-               router)))))
-    (testing "leaves no Pedestal router in the default interceptors, and keeps the others"
-      (let [defaults (-> {:io.pedestal.http/request-logger nil
-                          :io.pedestal.http/routes []}
-                         (io.pedestal.http/default-interceptors))
+        pedestal-router {:name :io.pedestal.http.route/router}]
+    (doseq [[map-type k] [["service map" :io.pedestal.http/interceptors]
+                          ["connector map" :interceptors]]]
+      (testing map-type
+        (testing "replaces Pedestal's router even when it isn't the last interceptor (#680)"
+          (is (= [{:name ::before} router {:name ::after}]
+                 (k (pedestal/replace-pedestal-router
+                     {k [{:name ::before} pedestal-router {:name ::after}]}
+                     router)))))
+        (testing "adds the router to the end when there is no Pedestal router"
+          (is (= [{:name ::first} {:name ::last} router]
+                 (k (pedestal/replace-pedestal-router
+                     {k [{:name ::first} {:name ::last}]}
+                     router)))))))
+    (testing "leaves no Pedestal router in a connector map's interceptors, and keeps the others"
+      (let [defaults (-> (conn/default-connector-map 8080)
+                         (conn/with-default-interceptors)
+                         (conn/with-routes #{["/x" :get (fn [_] {:status 200}) :route-name ::x]}))
             replaced (pedestal/replace-pedestal-router defaults router)]
-        (is (not-any? #(= :io.pedestal.http.route/router (:name %)) (interceptors replaced)))
-        (is (= 1 (count (filter #(identical? router %) (interceptors replaced)))))
-        (is (= (count (interceptors defaults)) (count (interceptors replaced))))))
-    (testing "adds the router to the end when there is no Pedestal router"
-      (is (= [{:name ::first} {:name ::last} router]
-             (interceptors
-              (pedestal/replace-pedestal-router
-               {:io.pedestal.http/interceptors [{:name ::first} {:name ::last}]}
-               router)))))))
+        (is (some #(= :io.pedestal.http.route/router (:name %)) (:interceptors defaults)))
+        (is (not-any? #(= :io.pedestal.http.route/router (:name %)) (:interceptors replaced)))
+        (is (= 1 (count (filter #(identical? router %) (:interceptors replaced)))))
+        (is (= (count (:interceptors defaults)) (count (:interceptors replaced))))))))
 
 (deftest replace-last-interceptor-test
   (testing "still replaces the last interceptor, as before"
     (let [router (pedestal/routing-interceptor
                   (http/router ["/ok" (fn [_] {:status 200, :body "ok"})]))]
-      (is (= [{:name ::first} router]
-             (:io.pedestal.http/interceptors
-              (pedestal/replace-last-interceptor
-               {:io.pedestal.http/interceptors [{:name ::first} {:name ::last}]}
-               router)))))))
+      (doseq [k [:io.pedestal.http/interceptors :interceptors]]
+        (is (= [{:name ::first} router]
+               (k (pedestal/replace-last-interceptor
+                   {k [{:name ::first} {:name ::last}]}
+                   router))))))))
+
+(defn- connector
+  "A connector for the router, with Pedestal's default interceptors; it is
+  never started: the tests send requests with `response-for`."
+  [router]
+  (-> (conn/default-connector-map 8080)
+      (conn/with-default-interceptors)
+      (pedestal/replace-pedestal-router router)
+      (jdk-httpserver/create-connector nil)))
 
 (deftest pedestal-e2e-test
   (let [router (pedestal/routing-interceptor
@@ -69,14 +80,9 @@
                   {:interceptors [{:name :nop} (exception/exception-interceptor)]}
                   ["/ok" (fn [_] {:status 200, :body "ok"})]
                   ["/fail" (fn [_] (throw (ex-info "kosh" {})))]]))
-        service (-> {:io.pedestal.http/request-logger nil
-                     :io.pedestal.http/routes []}
-                    (io.pedestal.http/default-interceptors)
-                    (pedestal/replace-pedestal-router router)
-                    (io.pedestal.http/create-servlet)
-                    (:io.pedestal.http/service-fn))]
-    (is (= "ok" (:body (io.pedestal.test/response-for service :get "/ok"))))
-    (is (= 500 (:status (io.pedestal.test/response-for service :get "/fail"))))))
+        connector (connector router)]
+    (is (= "ok" (:body (connector.test/response-for connector :get "/ok"))))
+    (is (= 500 (:status (connector.test/response-for connector :get "/fail"))))))
 
 (deftest pedestal-inject-router-test
   (let [check-router (fn [r] (when-not (:reitit.core/router r)
@@ -91,11 +97,6 @@
                   ["/ok" (fn [r] (check-router r) {:status 200, :body "ok"})]])
                 nil
                 {:interceptors [interceptor]})
-        service (-> {:io.pedestal.http/request-logger nil
-                     :io.pedestal.http/routes []}
-                    (io.pedestal.http/default-interceptors)
-                    (pedestal/replace-pedestal-router router)
-                    (io.pedestal.http/create-servlet)
-                    (:io.pedestal.http/service-fn))]
-    (is (= "ok" (:body (io.pedestal.test/response-for service :get "/ok"))))
-    (is (= "Not Found" (:body (io.pedestal.test/response-for service :get "/not-existing"))))))
+        connector (connector router)]
+    (is (= "ok" (:body (connector.test/response-for connector :get "/ok"))))
+    (is (= "Not Found" (:body (connector.test/response-for connector :get "/not-existing"))))))
