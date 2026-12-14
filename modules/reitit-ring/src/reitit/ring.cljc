@@ -364,6 +364,20 @@
     (fn enrich-request [request _]
       request)))
 
+(defn ^:no-doc with-router-meta
+  "Returns `handler` with `router` in its metadata under `:reitit.core/router`.
+  On Clojure, wraps it in a fn that is born with the metadata: `with-meta` on
+  an existing fn invokes it through `RestFn`/`applyTo` on every call before
+  Clojure 1.13 ([CLJ-3002](https://clojure.atlassian.net/browse/CLJ-3002)).
+  Babashka gets a `RestFn` either way, so it uses `with-meta` like other platforms."
+  [handler router]
+  #?(:bb      (with-meta handler {::r/router router})
+     :clj     ^{::r/router router}
+              (fn
+                ([request] (handler request))
+                ([request respond raise] (handler request respond raise)))
+     :default (with-meta handler {::r/router router})))
+
 (defn ring-handler
   "Creates a ring-handler out of a router, optional default ring-handler
   and options map, with the following keys:
@@ -383,7 +397,7 @@
          wrap (if middleware #(middleware/chain middleware % nil (r/options router)) identity)
          enrich-request (create-enrich-request inject-match? inject-router?)
          enrich-default-request (create-enrich-default-request inject-router?)]
-     (with-meta
+     (with-router-meta
       (wrap
        (fn
          ([request]
@@ -408,7 +422,7 @@
                                    (default-handler request respond raise))) raise))
             (default-handler (enrich-default-request request router) respond raise))
           nil)))
-      {::r/router router}))))
+      router))))
 
 (defn reloading-ring-handler
   "Returns a ring-handler that recreates the actual ring-handler for each request.
