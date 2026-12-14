@@ -23,15 +23,16 @@ To use Pedestal with reitit, you should first read both the [Pedestal docs](http
 
 ## Example
 
-A minimalistic example on how to to swap the default-router with a reitit router.
+A minimalistic example on how to swap the default router with a reitit router, using the connector API of Pedestal 0.8 and later.
 
 ```clj
-; [io.pedestal/pedestal.service "0.5.5"]
-; [io.pedestal/pedestal.jetty "0.5.5"]
+; [io.pedestal/pedestal.service "1.0.0"]
+; [io.pedestal/pedestal.jetty "1.0.0"]
 ; [metosin/reitit-pedestal "0.11.0"]
 ; [metosin/reitit "0.11.0"]
 
-(require '[io.pedestal.http :as server])
+(require '[io.pedestal.connector :as conn])
+(require '[io.pedestal.http.jetty :as jetty])
 (require '[reitit.pedestal :as pedestal])
 (require '[reitit.http :as http])
 (require '[reitit.ring :as ring])
@@ -50,20 +51,18 @@ A minimalistic example on how to to swap the default-router with a reitit router
                       {:status 200
                        :body (select-keys req [:number])})}}]])
 
-(-> {::server/type :jetty
-     ::server/port 3000
-     ::server/join? false
-     ;; no pedestal routes
-     ::server/routes []}
-    (server/default-interceptors)
+(-> (conn/default-connector-map 3000)
+    (conn/with-default-interceptors)
     ;; swap the reitit router
     (pedestal/replace-pedestal-router
       (pedestal/routing-interceptor
         (http/router routes)))
-    (server/dev-interceptors)
-    (server/create-server)
-    (server/start))
+    (conn/optionally-with-dev-mode-interceptors)
+    (jetty/create-connector nil)
+    (conn/start!))
 ```
+
+`replace-pedestal-router` and `replace-last-interceptor` also take a Pedestal service map (`io.pedestal.http`, removed in Pedestal 1.0), for Pedestal 0.7 and earlier.
 
 ## Compatibility
 
