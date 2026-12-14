@@ -1,6 +1,5 @@
 (ns reitit.pedestal
-  (:require [io.pedestal.http :as http]
-            [io.pedestal.interceptor :as interceptor]
+  (:require [io.pedestal.interceptor :as interceptor]
             [io.pedestal.interceptor.chain :as chain]
             [reitit.exception :as ex]
             [reitit.http]
@@ -72,18 +71,32 @@
      {:executor pedestal-executor
       :interceptors interceptors}))))
 
-(defn replace-last-interceptor [service-map interceptor]
-  (-> service-map
-      (update ::http/interceptors pop)
-      (update ::http/interceptors conj interceptor)))
+(defn- interceptors-key
+  "The key of the interceptors: `:io.pedestal.http/interceptors` in a service
+  map (`io.pedestal.http`, removed in Pedestal 1.0), `:interceptors` in a
+  connector map (`io.pedestal.connector`, Pedestal 0.8 and later)."
+  [service-map]
+  (if (contains? service-map :io.pedestal.http/interceptors)
+    :io.pedestal.http/interceptors
+    :interceptors))
+
+(defn replace-last-interceptor
+  "Replaces the last interceptor in the `service-map` (a service map or a
+  connector map) with `interceptor`."
+  [service-map interceptor]
+  (let [k (interceptors-key service-map)]
+    (-> service-map
+        (update k pop)
+        (update k conj interceptor))))
 
 (defn replace-pedestal-router
   "Replaces Pedestal's router interceptor (`:io.pedestal.http.route/router`)
-  in the `service-map` with `interceptor`, keeping the interceptors around it,
-  like `path-params-decoder`, which Pedestal puts after its router. Without a
-  Pedestal router, adds `interceptor` to the end."
+  in the `service-map` (a service map or a connector map) with `interceptor`,
+  keeping the interceptors around it, like `path-params-decoder`, which
+  Pedestal puts after its router. Without a Pedestal router, adds
+  `interceptor` to the end."
   [service-map interceptor]
-  (update service-map ::http/interceptors
+  (update service-map (interceptors-key service-map)
           (fn [interceptors]
             (let [interceptors (vec interceptors)
                   router-index (first (keep-indexed

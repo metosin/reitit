@@ -56,7 +56,7 @@
                          [mvxcvi/arrangement "2.1.0"]
                          [ring/ring-core "1.15.6"]
 
-                         [io.pedestal/pedestal.service "0.6.4" :upgrade false]]
+                         [io.pedestal/pedestal.service "1.0.0"]]
 
   :plugins [[jonase/eastwood "1.4.3"]
             ;[lein-virgil "0.1.7"]
@@ -121,8 +121,7 @@
                                   [com.gfredericks/test.chuck "0.2.15"]
                                   [nubank/matcher-combinators "3.11.0"]
 
-                                  ;; TODO: adapt to breaking changes in pedestal 0.7 and 0.8
-                                  [io.pedestal/pedestal.service "0.6.4" :upgrade false]
+                                  [io.pedestal/pedestal.service "1.0.0"]
 
                                   [org.clojure/core.async "1.9.865"]
                                   [manifold "0.5.0"]
