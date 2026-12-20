@@ -21,6 +21,60 @@ There are multiple options to use shared routing table.
     #?@(:clj [:post {:handler post-kikka}])}])
 ```
 
+## Sharing parameter validation
+
+Put `:coercion` and `:parameters` on the route itself so that both routers can
+see them. Keep the Ring handler under the HTTP method. For example, in a
+`.cljc` file:
+
+```clj
+(require '[reitit.coercion.malli :as malli])
+
+(def item-route
+  ["/items/:id"
+   {:name ::item
+    :coercion malli/coercion
+    :parameters {:path [:map [:id :int]]}
+    #?@(:clj [:get (fn [request]
+                     {:status 200
+                      :body (get-in request [:parameters :path :id])})])}])
+```
+
+The [frontend router](../frontend/coercion.md) coerces the path parameter
+when matching a URL:
+
+<!-- #:test-doc-blocks{:skip true} -->
+```cljs
+(require '[reitit.frontend :as rf])
+
+(def frontend (rf/router item-route))
+
+(get-in (rf/match-by-path frontend "/items/42") [:parameters :path :id])
+;; => 42
+```
+
+On the server, use [Ring coercion middleware](../ring/coercion.md) to
+validate incoming requests even when they bypass the frontend. The handler
+receives the same integer. Invalid input produces a 400 response before the
+handler runs.
+
+```clj
+(require '[reitit.ring :as ring])
+(require '[reitit.ring.coercion :as rrc])
+
+(def item-app
+  (ring/ring-handler
+    (ring/router item-route
+                 {:data {:middleware [rrc/coerce-exceptions-middleware
+                                      rrc/coerce-request-middleware]}})))
+
+(item-app {:request-method :get :uri "/items/42"})
+;; => {:status 200, :body 42}
+
+(:status (item-app {:request-method :get :uri "/items/abc"}))
+;; => 400
+```
+
 ## Using custom expander
 
 raw-routes can have any non-sequential data as a route argument, which gets expanded using the `:expand` option given to the `reitit.core.router` function. It defaults to `reitit.core/expand` multimethod.
